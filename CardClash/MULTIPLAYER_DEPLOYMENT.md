@@ -17,9 +17,9 @@ MULTIPLAYER_PORT=3001 pnpm server:multiplayer
 
 يمكن فحص الصحة عبر `http://localhost:3001/health`، بينما يتصل العميل عبر `ws://localhost:3001/multiplayer`.
 
-## Railway أو Render
+## النشر على Render
 
-يوجد ملفا `railway.toml` و`render.yaml` جاهزان لاستيراد المستودع. أنشئ خدمة Node من المستودع، ثم عيّن `EXPO_PUBLIC_MP_SERVER_URL` في بيئة تطبيق Expo إلى عنوان HTTPS/WSS للخدمة. لا تُضمّن أسراراً داخل التطبيق المحمول.
+طريقة النشر الوحيدة المعتمدة للخادم هي ملف `render.yaml` في جذر المستودع (خدمة `card-clash-rooms`). يبني Render الخادم بالأمر `pnpm build:multiplayer` (حزمة esbuild إلى `dist/multiplayer-server.js`) ويشغّله بالأمر `pnpm start:multiplayer` (‏`node` على الناتج المُجمَّع بوضع الإنتاج)، مع فحص صحة على `/health`. أمر `pnpm server:multiplayer` (‏`tsx watch`) مخصص للتطوير المحلي فقط ولا يُستخدم في الإنتاج. بعد إنشاء الخدمة عيّن `EXPO_PUBLIC_MP_SERVER_URL` في بيئة تطبيق Expo إلى عنوان HTTPS/WSS للخدمة. لا تُضمّن أسراراً داخل التطبيق المحمول.
 
 الخادم الحالي يحفظ الغرف والنتائج في ذاكرة العملية. لذلك يجب تشغيله كنسخة واحدة؛ تشغيل عدة نسخ خلف موازن تحميل دون مخزن حالة مشترك قد يوزع لاعبي الغرفة الواحدة على عمليات مختلفة. إذا كان النشر على Manus WebDev، فالنمط المحجوز Reserved Hosting أنسب من Autoscale لهذه الحالة ذات الحالة داخل الذاكرة.
 

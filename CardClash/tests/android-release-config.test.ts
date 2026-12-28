@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 const appConfigPath = resolve(process.cwd(), 'app.config.js');
 const packageJsonPath = resolve(process.cwd(), 'package.json');
-const serverPackageJsonPath = resolve(process.cwd(), 'server/package.json');
 const releaseWorkflowPath = resolve(process.cwd(), '../.github/workflows/publish-eas-apk.yml');
 
 describe('Android release configuration', () => {
@@ -14,7 +13,6 @@ describe('Android release configuration', () => {
     expect(source).toContain("version: '1.0.10'");
     expect(source).toContain('versionCode: 26');
     expect(JSON.parse(readFileSync(packageJsonPath, 'utf8')).version).toBe('1.0.10');
-    expect(JSON.parse(readFileSync(serverPackageJsonPath, 'utf8')).version).toBe('1.0.10');
   });
 
   it('does not keep Card Clash video resources alive in the background or PiP', () => {
