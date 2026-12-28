@@ -66,7 +66,7 @@ function FireParticle({ x, initialY, targetY, radius, color, delay, duration }: 
                 false
             )
         );
-    }, []);
+    }, [cy, delay, duration, initialY, opacity, r, radius, targetY]);
 
     const animatedProps = useAnimatedProps(() => ({
         cy: cy.value,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { ThemedText as Text } from '@/components/ui/ThemedText';
 import { useRouter } from 'expo-router';
@@ -24,14 +24,7 @@ export default function MultiplayerResultsScreen() {
     mpState.playerScore > mpState.opponentScore ? 'win'  :
     mpState.playerScore < mpState.opponentScore ? 'loss' : 'draw';
 
-  // ── حفظ النتيجة عند تحميل الشاشة (مرة واحدة فقط) ────────
-  useEffect(() => {
-    if (saved) return;
-    setSaved(true);
-    saveMatchResult();
-  }, []);
-
-  const saveMatchResult = async () => {
+  const saveMatchResult = useCallback(async () => {
     try {
       // 1. تحديث إحصائيات MP + ELO
       const { stats: newStats, eloDelta: delta } = await recordMpMatch(winner);
@@ -52,7 +45,14 @@ export default function MultiplayerResultsScreen() {
     } catch (error) {
       console.error('Error saving match result:', error);
     }
-  };
+  }, [mpState.playerCards, winner]);
+
+  // ── حفظ النتيجة عند تحميل الشاشة (مرة واحدة فقط) ────────
+  useEffect(() => {
+    if (saved) return;
+    setSaved(true);
+    void saveMatchResult();
+  }, [saveMatchResult, saved]);
 
   const handlePlayAgain = () => {
     leaveRoom();

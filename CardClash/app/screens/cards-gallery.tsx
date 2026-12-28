@@ -490,7 +490,7 @@ function GalleryFilterModal({ visible, filters, onApply, onClose }: {
   onApply: (f: GalleryFilters) => void; onClose: () => void;
 }) {
   const [local, setLocal] = useState<GalleryFilters>(filters);
-  useEffect(() => { if (visible) setLocal(filters); }, [visible]);
+  useEffect(() => { if (visible) setLocal(filters); }, [filters, visible]);
   const patch = (p: Partial<GalleryFilters>) => setLocal(prev => ({ ...prev, ...p }));
 
   const RARITY_FILTER_OPTS: { value: CardRarity | 'All'; labelAr: string; color: string }[] = [

@@ -70,7 +70,6 @@ import {
   decideBotAbility, updateBotMemory, resetBotMemory,
 } from '@/lib/game/bot-ai';
 import { getCardsWithEdits } from '@/lib/game/useCards';
-import { getCardImage } from '@/lib/game/get-card-image';
 import type { DifficultyLevel } from '@/app/screens/difficulty';
 // ✅ Step 1: settings hook + timings
 import { useSettings, BATTLE_TIMINGS } from '@/lib/game/hooks/useSettings';
@@ -415,8 +414,8 @@ export default function BattleScreen() {
   const [phase, setPhase] = useState<BattlePhase>('selection');
   const [isBattleFinished, setIsBattleFinished] = useState(false);
   const [showResult, setShowResult] = useState(false);
-  const [showPlayerEffect, setShowPlayerEffect] = useState(false);
-  const [showBotEffect, setShowBotEffect] = useState(false);
+  const [, setShowPlayerEffect] = useState(false);
+  const [, setShowBotEffect] = useState(false);
   const [roundHistory, setRoundHistory] = useState<RoundResult[]>([]);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [isUsedAbilitiesModalOpen, setIsUsedAbilitiesModalOpen] = useState(false);
@@ -559,8 +558,9 @@ export default function BattleScreen() {
     }
   }, [currentBotCard, currentPlayerCard, startBattle, state.playerDeck, state.totalRounds]);
 
+  const hasBothCards = !!currentPlayerCard && !!currentBotCard;
   useEffect(() => {
-    if (currentPlayerCard && currentBotCard && phase === 'selection') {
+    if (hasBothCards && phase === 'selection') {
       isAdvancingRound.current = false;
       isTransitioning.current = false;
       // لا نستخدم صفراً هنا: لو أُلغي تأخير الحركة في انتقال جولة ما، تبقى
@@ -581,7 +581,7 @@ export default function BattleScreen() {
         entranceTimeout.current = null;
       }, BATTLE_TIMINGS.cardEntrance);
     }
-  }, [currentPlayerCard?.id, currentBotCard?.id, phase, state.currentRound]);
+  }, [currentPlayerCard?.id, currentBotCard?.id, phase, state.currentRound, hasBothCards, playerAnim, botAnim, vsOpacity, resultOp]);
 
   // ── Bot AI: يقرر ويستخدم قدرته قبل الهجوم ──────────────────────────────
   const runBotAbility = useCallback(() => {
@@ -664,7 +664,7 @@ export default function BattleScreen() {
         isTransitioning.current = false;
       }, BATTLE_TIMINGS.combatDuration) as unknown as NodeJS.Timeout;
     }
-  }, [playRound, runBotAbility, hapticImpact]);
+  }, [playRound, runBotAbility, hapticImpact, flashAnim]);
 
   const handleEndBattle = useCallback(() => {
     hapticImpact(Haptics.ImpactFeedbackStyle.Medium);
@@ -672,7 +672,7 @@ export default function BattleScreen() {
     setIsBattleFinished(true);
     setShowResult(true);
     resultOp.value = withTiming(1, { duration: 300 });
-  }, [hapticImpact]);
+  }, [hapticImpact, resultOp]);
 
   const handleNextRound = useCallback(() => {
     if (isAdvancingRound.current) return;
@@ -769,7 +769,7 @@ export default function BattleScreen() {
         .map(v => ({ value: String(v), label: `هجوم: ${v}` }));
       setChoiceModal({ visible: true, title: '🔮 سبحان — خمّن هجوم كرت الخصم (±3)', options: guessOptions, abilityType, ownerSide: abilityOwnerSide });
     }
-  }, [state.roundResults, state.currentRound, state.totalRounds, state.botDeck, abilityOwnerSide]);
+  }, [state.roundResults, state.currentRound, state.totalRounds, state.botDeck, state.playerDeck, abilityOwnerSide]);
 
   const handleChoiceSelect = useCallback((value: string) => {
     const { abilityType, ownerSide } = choiceModal;
@@ -794,6 +794,12 @@ export default function BattleScreen() {
   }, [choiceModal, activateAbility, hapticImpact, playAbility]);
 
   // ── تحديث ذاكرة البوت بعد كل جولة ──────────────────────────────────────
+  const spawnDmg = useCallback((side: 'player' | 'bot', value: number, variant: DamageNumberVariant) => {
+    const id = `${Date.now()}-${Math.random()}`;
+    setActiveDamageNumbers(p => [...p, { id, side, value, variant }]);
+  }, []);
+  const removeDmg = useCallback((id: string) => setActiveDamageNumbers(p => p.filter(n => n.id !== id)), []);
+
   useEffect(() => {
     if (phase !== 'result' || !lastRoundResult) return;
 
@@ -841,11 +847,6 @@ export default function BattleScreen() {
       console.error('Error processing round result:', error);
       isTransitioning.current = false;
     } finally {
-      const winnerCard = lastRoundResult.winner === 'player'
-        ? lastRoundResult.playerCard
-        : lastRoundResult.winner === 'bot'
-          ? lastRoundResult.botCard
-          : null;
       // لا نضيف أي مؤثر صوتي عند نتيجة الهجوم؛ صوت فيديو الكرت الأقوى يبدأ قبل الهجوم فقط.
 
       const isFinalRound = lastRoundResult.round >= state.totalRounds;
@@ -872,13 +873,7 @@ export default function BattleScreen() {
         }, BATTLE_TIMINGS.autoNextRound) as unknown as NodeJS.Timeout;
       }
     }
-  }, [phase, lastRoundResult, isGameOver, settings.showDamageNumbers, isLocalTwoPlayer, state.botAbilities, state.currentRound, state.totalRounds, nextRound, handleEndBattle]);
-
-  const spawnDmg = useCallback((side: 'player' | 'bot', value: number, variant: DamageNumberVariant) => {
-    const id = `${Date.now()}-${Math.random()}`;
-    setActiveDamageNumbers(p => [...p, { id, side, value, variant }]);
-  }, []);
-  const removeDmg = useCallback((id: string) => setActiveDamageNumbers(p => p.filter(n => n.id !== id)), []);
+  }, [phase, lastRoundResult, isGameOver, settings.showDamageNumbers, isLocalTwoPlayer, state.botAbilities, state.activeEffects, state.currentRound, state.totalRounds, nextRound, handleEndBattle, hapticImpact, hapticNotification, showToast, spawnDmg]);
 
   const roundNumber = state.currentRound + 1;
   const upcomingRounds = useMemo(() => getUpcomingPredictionRounds(roundNumber, state.totalRounds), [roundNumber, state.totalRounds]);

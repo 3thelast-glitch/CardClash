@@ -191,7 +191,7 @@ export function EpicCardTemplate({
             -1,
             true,
         );
-    }, [rarity]);
+    }, [glowAlpha, rarity]);
 
     const glowStyle = useAnimatedStyle(() => ({
         shadowOpacity: glowAlpha.value,

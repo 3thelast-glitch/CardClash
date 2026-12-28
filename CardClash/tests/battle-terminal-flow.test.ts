@@ -30,7 +30,7 @@ describe('ability preview and terminal battle flow', () => {
     expect(battle).toContain('width: rageButtonWidth, height: actionButtonHeight');
     expect(battle).not.toContain("const canPlayerRageNow = expectedWinner === 'bot'");
     expect(battle).not.toContain("&& expectedWinner === 'player'");
-    expect(battle).toContain('[currentPlayerCard?.id, currentBotCard?.id, phase, state.currentRound]');
+    expect(battle).toContain('[currentPlayerCard?.id, currentBotCard?.id, phase, state.currentRound, hasBothCards, playerAnim, botAnim, vsOpacity, resultOp]');
   });
 
   it('treats the final resolved round as terminal and preserves the last valid card index', () => {

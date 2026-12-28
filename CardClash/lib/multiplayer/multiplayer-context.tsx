@@ -240,44 +240,6 @@ export function MultiplayerProvider({ children }: { children: React.ReactNode })
     return () => { active = false; };
   }, []);
 
-  const connect = useCallback(async () => {
-    if (wsClientRef.current?.isConnected()) return;
-
-    const client = mpClient;
-    unsubscribeMessageRef.current?.();
-    unsubscribeStatusRef.current?.();
-    unsubscribeMessageRef.current = client.onAny(handleMessageWithBattle);
-    unsubscribeStatusRef.current = client.onStatus((status) => {
-      dispatch({ type: 'SET_CONNECTED', payload: status === 'connected' });
-    });
-    wsClientRef.current = client;
-
-    try {
-      await client.connect();
-      dispatch({ type: 'SET_CONNECTED', payload: true });
-    } catch (cause) {
-      dispatch({ type: 'SET_CONNECTED', payload: false });
-      if (cause instanceof MultiplayerConfigurationError) {
-        dispatch({ type: 'SET_ERROR', payload: 'رابط خادم اللعب الجماعي غير مضبوط في هذه النسخة.' });
-      }
-      throw cause;
-    }
-  }, []);
-
-  const disconnect = useCallback(() => {
-    unsubscribeMessageRef.current?.();
-    unsubscribeStatusRef.current?.();
-    unsubscribeMessageRef.current = null;
-    unsubscribeStatusRef.current = null;
-    wsClientRef.current?.disconnect();
-    wsClientRef.current = null;
-    dispatch({ type: 'SET_CONNECTED', payload: false });
-  }, []);
-
-  const send = useCallback((msg: MPMessage): boolean => {
-    return wsClientRef.current?.send(msg.type, msg.payload) ?? false;
-  }, []);
-
   // ─── Message Handler ───────────────────────────────────────────────────────
 
   const handleMessage = useCallback((message: MPMessage) => {
@@ -379,6 +341,44 @@ export function MultiplayerProvider({ children }: { children: React.ReactNode })
     handleMessage(message);
   }, [handleMessage]);
 
+  const connect = useCallback(async () => {
+    if (wsClientRef.current?.isConnected()) return;
+
+    const client = mpClient;
+    unsubscribeMessageRef.current?.();
+    unsubscribeStatusRef.current?.();
+    unsubscribeMessageRef.current = client.onAny(handleMessageWithBattle);
+    unsubscribeStatusRef.current = client.onStatus((status) => {
+      dispatch({ type: 'SET_CONNECTED', payload: status === 'connected' });
+    });
+    wsClientRef.current = client;
+
+    try {
+      await client.connect();
+      dispatch({ type: 'SET_CONNECTED', payload: true });
+    } catch (cause) {
+      dispatch({ type: 'SET_CONNECTED', payload: false });
+      if (cause instanceof MultiplayerConfigurationError) {
+        dispatch({ type: 'SET_ERROR', payload: 'رابط خادم اللعب الجماعي غير مضبوط في هذه النسخة.' });
+      }
+      throw cause;
+    }
+  }, [handleMessageWithBattle]);
+
+  const disconnect = useCallback(() => {
+    unsubscribeMessageRef.current?.();
+    unsubscribeStatusRef.current?.();
+    unsubscribeMessageRef.current = null;
+    unsubscribeStatusRef.current = null;
+    wsClientRef.current?.disconnect();
+    wsClientRef.current = null;
+    dispatch({ type: 'SET_CONNECTED', payload: false });
+  }, []);
+
+  const send = useCallback((msg: MPMessage): boolean => {
+    return wsClientRef.current?.send(msg.type, msg.payload) ?? false;
+  }, []);
+
   useEffect(() => {
     if (!pendingBattleStart) return;
     const isHost = pendingBattleStart.position === 'player1';
@@ -400,7 +400,7 @@ export function MultiplayerProvider({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     return () => { disconnect(); if (graceTimerRef.current) clearInterval(graceTimerRef.current); };
-  }, []);
+  }, [disconnect]);
 
   // ─── Actions ───────────────────────────────────────────────────────────────
 

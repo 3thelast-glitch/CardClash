@@ -15,7 +15,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
-  Copy,
   Crown,
   DoorOpen,
   RefreshCw,

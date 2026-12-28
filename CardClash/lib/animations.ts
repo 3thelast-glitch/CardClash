@@ -162,7 +162,7 @@ export function useGlowPulseAnimation() {
             -1, // infinite
             false
         );
-    }, []);
+    }, [opacity]);
 
     const animatedStyle = useAnimatedStyle(() => ({
         opacity: opacity.value,

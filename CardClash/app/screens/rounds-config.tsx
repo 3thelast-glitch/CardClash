@@ -27,7 +27,7 @@ function useSafeMultiplayer() {
 const ROUND_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20] as const;
 const DEFAULT_WEIGHTS: RarityWeights = { common: 45, rare: 28, epic: 17, legendary: 8, special: 2 };
 
-const RARITIES: Array<{ key: RarityKey; label: string; color: string }> = [
+const RARITIES: { key: RarityKey; label: string; color: string }[] = [
   { key: 'common', label: 'عادي', color: RARITY_COLOR.common },
   { key: 'rare', label: 'نادر', color: RARITY_COLOR.rare },
   { key: 'epic', label: 'ملحمي', color: RARITY_COLOR.epic },

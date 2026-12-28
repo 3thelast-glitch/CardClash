@@ -143,7 +143,7 @@ function FloatingSparkle({ x, y, delay: d, size = 3 }: { x: number; y: number; d
                 withTiming(0.55, { duration: 1500, easing: Easing.inOut(Easing.ease) })
             ), -1, true
         ));
-    }, []);
+    }, [d, opacity, translateY]);
 
     const animStyle = useAnimatedStyle(() => ({
         transform: [{ translateY: translateY.value }],
@@ -179,7 +179,7 @@ export function ElvenLuxuryCard({
                 ), -1, true
             );
         }
-    }, [rarity]);
+    }, [glowOpacity, rarity]);
 
     const glowStyle = useAnimatedStyle(() => ({ shadowOpacity: glowOpacity.value }));
 

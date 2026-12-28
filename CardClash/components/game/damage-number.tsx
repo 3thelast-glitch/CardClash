@@ -5,7 +5,7 @@
  * Red for damage, green for healing, gold for critical.
  */
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import Animated, {
     useSharedValue,
@@ -56,6 +56,13 @@ export function DamageNumber({
     y = 0,
     onComplete,
 }: DamageNumberProps) {
+    // onComplete is an inline arrow at call sites (new identity every parent
+    // render), so keep the latest one in a ref instead of a dep: the entrance
+    // animation must run exactly once per damage number, never restart.
+    const onCompleteRef = useRef(onComplete);
+    useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+    const notifyComplete = useCallback(() => { onCompleteRef.current?.(); }, []);
+
     const translateY = useSharedValue(y);
     const opacity = useSharedValue(0);
     const scale = useSharedValue(0.4);
@@ -92,11 +99,11 @@ export function DamageNumber({
                     easing: Easing.in(Easing.quad),
                 },
                 (finished) => {
-                    if (finished && onComplete) runOnJS(onComplete)();
+                    if (finished) runOnJS(notifyComplete)();
                 }
             )
         );
-    }, []);
+    }, [isCritical, notifyComplete, opacity, scale, translateY, y]);
 
     const animatedStyle = useAnimatedStyle(() => ({
         transform: [

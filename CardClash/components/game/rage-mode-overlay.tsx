@@ -62,7 +62,7 @@ export function RageModeOverlay({ event, onDismiss, onConfirm }: Props) {
         Animated.timing(btnPulse, { toValue: 1,    duration: 600, useNativeDriver: true }),
       ])
     ).start();
-  }, [event]);
+  }, [btnPulse, event, glowAnim, opacity, scale]);
 
   if (!event) return null;
 

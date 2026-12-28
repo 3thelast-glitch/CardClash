@@ -53,7 +53,7 @@ function FloatingOrb({
       -1,
       false
     );
-  }, [delay, enabled]);
+  }, [delay, enabled, opacity, translateY]);
 
   const style = useAnimatedStyle(() => ({
     opacity: opacity.value,

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import type { Card, RoundResult } from '@/lib/game/types';
@@ -39,13 +39,22 @@ export function useBattlePhase({
   const [showPlayerEffect, setShowPlayerEffect] = useState(false);
   const [showBotEffect, setShowBotEffect] = useState(false);
 
+  // Callers pass these callbacks inline (new identity every render). Keep the
+  // latest ones in a ref so the phase effects below keep their exact original
+  // trigger semantics (phase/card changes only) instead of re-firing whenever
+  // a parent re-renders.
+  const callbacksRef = useRef({ playRound, onPhaseShowing, onPhaseFighting, onFightDone });
+  useEffect(() => {
+    callbacksRef.current = { playRound, onPhaseShowing, onPhaseFighting, onFightDone };
+  });
+
   // Phase: showing → تظهر البطاقات
   useEffect(() => {
     if (currentPlayerCard && currentBotCard && phase === 'showing') {
       setShowResult(false);
       setShowPlayerEffect(false);
       setShowBotEffect(false);
-      onPhaseShowing();
+      callbacksRef.current.onPhaseShowing();
       setTimeout(() => setPhase('fighting'), 800);
     }
   }, [currentPlayerCard, currentBotCard, phase, currentRound]);
@@ -55,13 +64,13 @@ export function useBattlePhase({
     if (phase === 'fighting') {
       setShowPlayerEffect(true);
       setShowBotEffect(true);
-      onPhaseFighting();
+      callbacksRef.current.onPhaseFighting();
       setTimeout(() => {
-        playRound();
+        callbacksRef.current.playRound();
         setPhase('result');
         setShowPlayerEffect(false);
         setShowBotEffect(false);
-        onFightDone();
+        callbacksRef.current.onFightDone();
       }, 700);
     }
   }, [phase]);

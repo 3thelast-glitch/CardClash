@@ -526,7 +526,7 @@ export function LanMultiplayerProvider({ children }: { children: React.ReactNode
       updateMatch(previous => ({ ...previous, guestDeck: deck, guestReady: true }));
       sendDirectEvent('LAN_GUEST_ARRANGED', { deck, guestName: nameRef.current });
     }
-  }, [sendDirectEvent, updateMatch]);
+  }, [sendDirectEvent, startWhenReady, updateMatch]);
 
   const revealCurrentCard = useCallback(() => {
     const current = matchRef.current;

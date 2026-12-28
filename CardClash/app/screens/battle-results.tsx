@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Award, BarChart3, Flame, Home, RotateCcw, ShieldCheck, Swords, Trophy, Zap } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -59,11 +59,17 @@ export default function BattleResultsScreen() {
   const playerWon = opponentLost || (!playerLost && playerScore > opponentScore);
   const draw = !playerLost && !opponentLost && playerScore === opponentScore;
 
+  // Match is terminal here; record exactly once on screen entry. The ref
+  // guard preserves the original run-once behavior now that the effect lists
+  // its real dependencies instead of an empty array.
+  const recordedRef = useRef(false);
   useEffect(() => {
+    if (recordedRef.current) return;
     if (!state.playerDeck.length) return;
+    recordedRef.current = true;
     const factions = state.playerDeck.map(card => card.race);
     void updateStatsAfterMatch(state.playerScore, state.botScore, state.totalRounds, factions, state.difficulty);
-  }, []); // Match is terminal here; record once on screen entry, matching the existing behavior.
+  }, [state.botScore, state.difficulty, state.playerDeck, state.playerScore, state.totalRounds]);
 
   const summary = useMemo(() => {
     const results = state.roundResults ?? [];

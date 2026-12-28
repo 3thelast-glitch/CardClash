@@ -238,7 +238,7 @@ export default function AddCardScreen() {
       await AsyncStorage.setItem(CARD_EDITS_KEY, JSON.stringify(editsMap));
       setGeneratedCode(generateCardCode(card));
     } finally { setSaving(false); }
-  }, [form, rarity, race, cls, gender, tags, mediaB64, isVideo]);
+  }, [form, race, cls, gender, tags, mediaB64, isVideo, stars]);
 
   const copyCode = () => {
     if (!generatedCode) return;

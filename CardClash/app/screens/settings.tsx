@@ -39,7 +39,6 @@ import {
   loadSettings,
   saveSettings,
   type GameSettings,
-  type MotionPreference,
 } from '@/lib/game/settings-store';
 import { haptics } from '@/lib/feedback/haptics';
 

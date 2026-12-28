@@ -424,12 +424,12 @@ function SandboxScreenContent() {
     playerAnim.value = withDelay(80, withTiming(1, { duration: 280 }));
     botAnim.value = withDelay(240, withTiming(1, { duration: 280 }));
     vsOpacity.value = withDelay(440, withTiming(1, { duration: 200 }));
-  }, []);
+  }, [botAnim, playerAnim, vsOpacity]);
 
   // عند تغيير الكرت شغّل الأنيميشن
   useEffect(() => {
     if (playerCard.id || botCard.id) triggerEntrance();
-  }, [playerCard.id, botCard.id]);
+  }, [playerCard.id, botCard.id, triggerEntrance]);
 
   // ── Helper: تصفير الكروت والقدرات ──
   const resetCardChoices = useCallback(() => {
@@ -496,7 +496,7 @@ function SandboxScreenContent() {
 
       setPhase('result');
     }, 700);
-  }, [playerCard, botCard, playerAbility, botAbility, currentRound]);
+  }, [playerCard, botCard, playerAbility, botAbility, currentRound, flashAnim]);
 
   // ── Logic: جولة جديدة ──
   const nextRound = useCallback(() => {
@@ -555,7 +555,7 @@ function SandboxScreenContent() {
         }, 700);
       }
     }, 50);
-  }, [playerCard, botCard, playerAbility, botAbility, currentRound]);
+  }, [playerCard, botCard, playerAbility, botAbility, currentRound, flashAnim]);
 
   // ── Logic: إعادة الجلسة ──
   const resetSession = useCallback(() => {
