@@ -78,3 +78,8 @@ yarn.lock
 
 # Generated type declaration (auto-produced, do not commit manually)
 theme.config.d.ts
+
+# Generated reports and local task notes (preserved outside the repo;
+# simulation tests regenerate reports/ locally, it must not be re-committed)
+reports/
+todo.md

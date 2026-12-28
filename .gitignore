@@ -21,6 +21,13 @@ coverage/
 CardClash/coverage/
 *.tsbuildinfo
 
+# generated reports and local task notes (preserved outside the repo;
+# simulation tests regenerate reports/ locally, it must not be re-committed)
+reports/
+CardClash/reports/
+todo.md
+CardClash/todo.md
+
 # local env files
 .env
 .env.*
