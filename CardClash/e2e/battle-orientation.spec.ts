@@ -28,24 +28,78 @@ async function expectInsideViewport(page: Page, locator: Locator): Promise<Bound
   return box;
 }
 
+/**
+ * لعنصر طويل داخل صفحة قابلة للتمرير عمودياً: لا يمكن اشتراط ظهور العنصر كاملاً
+ * دفعة واحدة داخل النافذة (ساحة التدريب 828px ولوحة السكتشات 812px في الوضع
+ * العمودي، ومنطقة التمرير المرئية أقصر من النافذة بسبب الشريط العلوي الثابت).
+ * القصد الحقيقي للفحص «بلا قص» هو:
+ * (1) لا يوجد سلف يقصّ المحتوى (overflow:hidden مع محتوى أطول)،
+ * (2) أعلى العنصر يصل داخل النافذة عند التمرير إليه بلا قص أفقي،
+ * (3) أسفل العنصر يصل كاملاً داخل النافذة عند التمرير إلى نهايته.
+ */
+async function expectReachableInScrollFlow(page: Page, locator: Locator) {
+  const viewport = page.viewportSize();
+  expect(viewport).not.toBeNull();
+
+  const clippers = await locator.evaluate((el) => {
+    const found: string[] = [];
+    let node: HTMLElement | null = el as HTMLElement;
+    while (node && node !== document.body) {
+      const cs = getComputedStyle(node);
+      if (
+        (cs.overflowY === 'hidden' || cs.overflow === 'hidden') &&
+        node.scrollHeight > node.clientHeight
+      ) {
+        found.push(`${node.tagName}.${node.className}`);
+      }
+      node = node.parentElement;
+    }
+    return found;
+  });
+  expect(clippers, 'يجب ألا يقص أي عنصر أب محتوى العنصر').toEqual([]);
+
+  await locator.scrollIntoViewIfNeeded();
+  const topBox = await locator.boundingBox();
+  expect(topBox, 'العنصر المطلوب يجب أن يكون موجوداً').not.toBeNull();
+  const top = topBox as Bounds;
+  expect(top.y).toBeGreaterThanOrEqual(-1);
+  expect(top.y).toBeLessThan(viewport?.height ?? 0);
+  expect(top.x).toBeGreaterThanOrEqual(-1);
+  expect(top.x + top.width).toBeLessThanOrEqual((viewport?.width ?? 0) + 1);
+
+  await locator.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+  await page.waitForTimeout(300);
+  const bottomBox = await locator.boundingBox();
+  expect(bottomBox, 'العنصر المطلوب يجب أن يكون موجوداً').not.toBeNull();
+  const bottom = bottomBox as Bounds;
+  expect(bottom.y + bottom.height).toBeLessThanOrEqual((viewport?.height ?? 0) + 1);
+  expect(bottom.y + bottom.height).toBeGreaterThan(0);
+}
+
 async function openSinglePlayerBattle(page: Page) {
+  // التدفق الحالي للواجهة: شاشة البداية (زر «العب الآن») ← أنماط اللعب (ضد الذكاء
+  // الاصطناعي) ← الصعوبة ← إعداد الجولات ← ترتيب البطاقات ← ساحة المعركة.
   await page.goto('/screens/splash');
   await expect(page.getByText('ابدأ المواجهة')).toBeVisible();
-  await page.getByText('ابدأ المواجهة').click({ force: true });
+  await page.getByTestId('primary-play-action').click();
 
-  await expect(page.getByText('لعب فردي', { exact: true })).toBeVisible();
-  await page.getByText('لعب فردي', { exact: true }).click();
+  await expect(page.getByText('ضد الذكاء الاصطناعي', { exact: true })).toBeVisible();
+  await page.getByText('ضد الذكاء الاصطناعي', { exact: true }).click();
 
   await expect(page.getByText('متوسط', { exact: true })).toBeVisible();
   await page.getByText('متوسط', { exact: true }).click();
-  await page.getByText('التالي →', { exact: true }).click();
+  await page.getByText('متابعة — متوسط', { exact: true }).click();
 
-  await expect(page.getByText('🎲 عشوائي', { exact: true })).toBeVisible();
+  await expect(page.getByText('متابعة إلى اختيار البطاقات', { exact: true })).toBeVisible();
+  await page.getByText('متابعة إلى اختيار البطاقات', { exact: true }).click();
+
+  // خطوة الأرقام المحظوظة (شاشة leaderboard) تسبق اختيار البطاقات في التدفق الحالي.
+  await expect(page.getByText('🎲 أرقامك المحظوظة')).toBeVisible();
   await page.getByText('🎲 عشوائي', { exact: true }).click();
   await page.getByText('التالي →', { exact: true }).click();
 
   await expect(page.getByText('رتّب بطاقاتك')).toBeVisible();
-  await page.getByText('🔀', { exact: true }).click();
+  await page.getByText(/🔀/).first().click();
   await page.getByText('ابدأ المعركة ⚔️', { exact: true }).click();
   await expect(page.getByTestId('battle-arena')).toBeVisible();
 }
@@ -60,8 +114,10 @@ test('ساحة المعركة تنتقل من عمودي إلى أفقي بلا 
   const portraitPlayer = await expectInsideViewport(page, page.getByTestId('battle-player-panel'));
   const portraitCommand = await expectInsideViewport(page, page.getByTestId('battle-command-panel'));
   const portraitBot = await expectInsideViewport(page, page.getByTestId('battle-bot-panel'));
-  expect(portraitPlayer.y).toBeLessThan(portraitCommand.y);
-  expect(portraitCommand.y).toBeLessThan(portraitBot.y);
+  // الترتيب العمودي المقصود في التصميم الحالي (موثّق في battle.tsx): البوت أعلى
+  // الشاشة، ثم الأوامر، ثم اللاعب أسفلها — عبر flexDirection: column-reverse.
+  expect(portraitBot.y).toBeLessThan(portraitCommand.y);
+  expect(portraitCommand.y).toBeLessThan(portraitPlayer.y);
 
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.waitForTimeout(350);
@@ -81,7 +137,7 @@ test('الشاشة الرئيسية والإعدادات لا تكتسبان ت�
   ]) {
     await page.setViewportSize(viewport);
     await page.goto('/screens/splash');
-    await expect(page.getByText('Card Clash', { exact: true })).toBeVisible();
+    await expect(page.getByText('CARD CLASH', { exact: true })).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
     await page.goto('/screens/settings');
@@ -112,8 +168,9 @@ test('صفحة التعليمات تعمل في الوضعين وتعرض الأ
     // تعيد بطاقات التدريب الرسم بعد تحميل بيانات البطاقات من التخزين؛ ننتظر الاستقرار ثم نلتقط العنصر من جديد.
     await page.waitForTimeout(350);
     const trainingArena = page.getByTestId('training-arena');
-    await trainingArena.scrollIntoViewIfNeeded();
-    await expectInsideViewport(page, trainingArena);
+    // ساحة التدريب عنصر طويل داخل صفحة تمرير: نتحقق من وصوله كاملاً بلا قص
+    // (أعلاه وأسفله) بدل اشتراط ظهوره دفعة واحدة داخل النافذة.
+    await expectReachableInScrollFlow(page, trainingArena);
     await expect(page.getByTestId('training-run-button')).toBeVisible();
     await page.getByTestId('training-run-button').click();
     await expect(page.getByText(/تفوقت بطاقة اللاعب|تفوقت بطاقة الخصم|تعادل الضرر/)).toBeVisible();
@@ -125,10 +182,10 @@ test('صفحة التعليمات تعمل في الوضعين وتعرض الأ
     await page.getByTestId('replay-guide-animation').click();
 
     const sketches = page.getByTestId('guide-sketch-board');
-    await sketches.scrollIntoViewIfNeeded();
-    await expectInsideViewport(page, sketches);
+    // لوحة السكتشات طويلة أيضاً في الوضع العمودي (812px): نفس فحص الوصول بلا قص.
+    await expectReachableInScrollFlow(page, sketches);
     await expect(page.getByText('سكتش الجولة')).toBeVisible();
-    await expect(page.getByText('سكتش العناصر')).toBeVisible();
+    await expect(page.getByText('سكتش الفصائل')).toBeVisible();
     await expect(page.getByText('سكتش القدرات')).toBeVisible();
     await assertNoHorizontalOverflow(page);
   }
