@@ -14,6 +14,7 @@ import {
   FlaskConical,
   Library,
   Radio,
+  Swords,
   Users,
   Wifi,
 } from 'lucide-react-native';
@@ -69,6 +70,15 @@ const MODES: ModeItem[] = [
     matchMode: 'solo',
     accent: SEMANTIC_COLOR.accent.secondary,
     icon: Wifi,
+  },
+  {
+    key: 'field',
+    title: 'ساحة المواجهة',
+    subtitle: 'نظام ساحة جديد تجريبي: مناطق هجوم وقدرات وفخاخ ضد البوت.',
+    route: '/screens/field-battle',
+    matchMode: 'solo',
+    accent: '#A78BFA',
+    icon: Swords,
   },
   {
     key: 'lan',

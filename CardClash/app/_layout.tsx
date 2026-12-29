@@ -121,6 +121,7 @@ export default function RootLayout() {
                 <Stack.Screen name="screens/leaderboard" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="screens/card-selection" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="screens/battle" options={{ animation: 'slide_from_right' }} />
+                <Stack.Screen name="screens/field-battle" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="screens/battle-results" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="screens/difficulty" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="screens/multiplayer-lobby" options={{ animation: 'slide_from_right' }} />
